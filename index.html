@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CityPedia: Mask-Grounded Concept Acquisition for Urban Visual Analysis</title>
+<meta name="description" content="CityPedia stores every frame of a city camera archive once as sparse codes and answers later concept queries, with grounding, from the stored codes.">
+<link rel="icon" href="img/logo.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600&family=Noto+Sans+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+
+<!-- Section index at the right edge. It marks the section in view; the names show on hover, focus or tap. -->
+<nav class="index" id="index" aria-label="Sections">
+  <ol>
+    <li><a href="#top"><span>CityPedia</span></a></li>
+    <li><a href="#abstract"><span>Abstract</span></a></li>
+    <li><a href="#method"><span>Method</span></a></li>
+    <li><a href="#results"><span>Public benchmarks</span></a></li>
+    <li class="sub"><a href="#demo-grounding"><span>Grounding demo</span></a></li>
+    <li class="sub"><a href="#demo-composite"><span>Composite queries</span></a></li>
+    <li><a href="#demo-map"><span>NYC case study</span></a></li>
+    <li class="sub"><a href="#demo-nyc-composite"><span>Composite queries</span></a></li>
+    <li class="sub"><a href="#nyc-results"><span>Queries on the archive</span></a></li>
+    <li class="sub"><a href="#events"><span>Rare events</span></a></li>
+    <li><a href="#cite"><span>BibTeX</span></a></li>
+  </ol>
+</nav>
+
+<!-- Title and authors -->
+<!-- Hero: one day of real NYC DOT camera frames (build/mosaic.py) plays behind the title.
+     The page then slides up over it. With reduced motion the still at noon stays. -->
+<header class="hero" id="top">
+  <video class="hero-video" id="hero-video" width="1440" height="560" muted loop playsinline preload="metadata"
+         poster="img/hero/mosaic.jpg" aria-hidden="true"><source src="img/hero/mosaic.mp4" type="video/mp4"></video>
+  <div class="hero-shade"></div>
+  <div class="wrap text hero-body">
+    <h1>
+      <span class="name"><img class="mark" src="img/logo.png" alt="">CityPedia<span class="sr">:</span></span>
+      <span class="sub">Mask-Grounded Concept Acquisition</span>
+      <span class="sub">for Urban Visual Analysis</span>
+    </h1>
+    <!-- EDIT: venue line, for example "CVPR 2027". -->
+    <p class="venue">Technical report</p>
+    <!-- EDIT: author list. One <a href="..."> per author, with superscripts as needed. -->
+    <p class="authors">Author list to be added</p>
+    <p class="affil">New York University</p>
+    <div class="actions">
+      <!-- EDIT: set the two href values when the links exist. -->
+      <a class="btn arxiv" href="#top">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 18M19 3L5 21" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+        arXiv
+      </a>
+      <a class="btn" href="#top">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.27-.01-1.17-.02-2.12-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.81 1.18 1.83 1.18 3.09 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.13 0 1.54-.01 2.78-.01 3.16 0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+        Code
+      </a>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<section class="wrap tight lead">
+  <p class="tldr"><b>CityPedia</b> encodes every frame of a city camera archive once into sparse codes. A new concept is
+  acquired from a few masked exemplars, and the stored codes then answer where and when it appears, with no new pass over
+  the archive.</p>
+</section>
+
+<section class="wrap tight">
+  <figure class="paperfig">
+    <img src="img/paper/teaser.webp" alt="Teaser figure of CityPedia" loading="lazy">
+  </figure>
+</section>
+
+<section class="wrap text" id="abstract">
+  <h2>Abstract</h2>
+  <p class="prose">Cameras in cities, from traffic surveillance to in-vehicle views, record continuously, and an analyst
+  often learns which concept matters only after seeing a few cases of it, and then asks for every frame that shows it and
+  where. Current tools serve this poorly at city scale, because models that operate on images run over the archive again
+  for each new question, while a whole-image embedding does not show where a concept appears. CityPedia builds on the
+  observation that frames are made of recurring visual concepts. A sparse autoencoder decomposes the patch tokens of a
+  frozen vision-language model (VLM) into atoms learned without labels, and every frame is stored once as sparse codes, a
+  sparse visual encyclopedia from which later questions are answered with no new pass over the archive. Because one
+  concept activates different atoms in different images, a sparse head learns a weighted set of atoms from a few masked
+  exemplars, and a graph adaptor regularizes this head with an atom co-occurrence graph so that fewer exemplars suffice.
+  On three public urban datasets and four VLMs, CityPedia is able to ground concepts and retrieve them above zero-shot
+  retrieval with the same VLM. On large-scale real-world footage from New York City, the codes measure where and when
+  concepts appear, in agreement with third-party records of bus routes and the school calendar. Single concepts also
+  combine into composite queries defined after encoding, such as a car in a bus lane.</p>
+</section>
+
+<section class="wrap text" id="method">
+  <h2>Methodology</h2>
+  <figure class="paperfig">
+    <img src="img/paper/pipeline.webp" alt="Method overview" loading="lazy">
+    <figcaption><b>Method overview.</b> (1) A sparse autoencoder (SAE) learns to reconstruct the patch tokens of a frozen
+    vision-language model. (2) Masks on a few images supply the targets for a sparse head over the shared dictionary of atoms,
+    and the graph adaptor adds a penalty over a co-occurrence graph built from unlabeled codes.</figcaption>
+  </figure>
+  <!-- How it works: three steps. A button shows the details and the figure of its step.
+       Without the script all three panels stay open, one under the other, and the formulas show as TeX source.
+       A span or div of class "tex" holds TeX that page.js renders with KaTeX (vendor/katex). -->
+  <div class="steps" id="steps">
+    <div class="steptabs" role="tablist" aria-label="Steps of the method">
+      <button class="steptab" type="button" role="tab" id="step-tab-1" aria-controls="step-1" aria-selected="true">1. Store sparse codes once</button>
+      <button class="steptab" type="button" role="tab" id="step-tab-2" aria-controls="step-2" aria-selected="false">2. Acquire a concept from a few masks</button>
+      <button class="steptab" type="button" role="tab" id="step-tab-3" aria-controls="step-3" aria-selected="false">3. Regularize the head with the atom graph</button>
+    </div>
+
+    <div class="steppanel" id="step-1" role="tabpanel" aria-labelledby="step-tab-1">
+      <div class="steptext">
+        <p><b>1.1 Patch tokens, not one image embedding.</b> The pooled output embedding of a VLM summarizes the whole image
+        and gives up spatial detail, so a small object leaves little trace in it. CityPedia reads the <span class="tex">P</span> patch tokens
+        <span class="tex">\mathbf{h}_1(x),\dots,\mathbf{h}_P(x)</span> of each image <span class="tex">x</span> from an intermediate block of a frozen VLM.</p>
+        <p><b>1.2 A sparse autoencoder over the tokens.</b> The SAE maps a token <span class="tex">\mathbf{h}</span> to a sparse code
+        <span class="tex">\mathbf{z}</span> and reconstructs it from the atoms of a learned dictionary:</p>
+        <div class="tex block">\mathbf{z}=\phi\!\left(\mathbf{W}_{\mathrm{enc}}(\mathbf{h}-\mathbf{b}_{\mathrm{dec}})+\mathbf{b}_{\mathrm{enc}}\right),\qquad \hat{\mathbf{h}}=\mathbf{W}_{\mathrm{dec}}\,\mathbf{z}+\mathbf{b}_{\mathrm{dec}}</div>
+        <p>The operator <span class="tex">\phi</span> makes <span class="tex">\mathbf{z}</span> nonnegative with few nonzero entries. The SAE is trained without
+        labels, only to reconstruct its input. With TopK, each patch keeps <span class="tex">k</span> active atoms.</p>
+        <p><b>1.3 One pass over the archive.</b> CityPedia stores the patch code <span class="tex">\mathbf{z}_p(x)</span> of every patch once
+        per image. Later questions read these codes and never the images.</p>
+      </div>
+      <div class="stage" data-stage="1">
+        <canvas aria-label="Six images and one hundred atoms of the shared dictionary; an atom lights the patches where it is active"></canvas>
+        <p class="stageread" aria-live="polite"></p>
+      </div>
+      <p class="stagenote">TSP6K test images and their real codes (<i>k</i> = 32). A tile shows the patch where its atom is strongest. Pick an atom or a patch.</p>
+    </div>
+
+    <div class="steppanel" id="step-2" role="tabpanel" aria-labelledby="step-tab-2">
+      <div class="steptext">
+        <p><b>2.1 One atom is not one concept.</b> The atoms are learned to reconstruct the input, and nothing aligns one atom
+        with one concept. The atom that contributes most to the car head changes between images, so any single atom misses many
+        cars. An unweighted union of atoms covers more of a concept but also marks more patches outside it.</p>
+        <p><b>2.2 A sparse head on the stored codes.</b> A concept is given by <span class="tex">B</span> masked exemplars, so it needs no name.
+        A linear head <span class="tex">(\mathbf{w},b)</span> gives patch <span class="tex">p</span> the probability</p>
+        <div class="tex block">\pi_p=\sigma\!\left(\mathbf{w}^{\top}\mathbf{z}_p+b\right)</div>
+        <p>It is fit with a class-balanced logistic loss <span class="tex">\mathcal{L}_{\mathrm{cls}}(\mathbf{w},b)</span> on the exemplar
+        patches, and an <span class="tex">\ell_1</span> term keeps few atoms. The atoms with nonzero weight form the entry of the concept.</p>
+        <p><b>2.3 Two queries from one head.</b> Grounding marks patch <span class="tex">p</span> of image <span class="tex">x</span> when
+        <span class="tex">\pi_p(x)\ge\tau</span>. Retrieval scores an image by the mean of its <span class="tex">m</span> largest patch probabilities,</p>
+        <div class="tex block">s(x)=\frac{1}{m}\sum_{p\in\mathrm{top}_m(x)}\pi_p(x)</div>
+        <p>so a small object can score high without resting on a single patch.</p>
+      </div>
+      <div class="stage" data-stage="2">
+        <div class="stagebar">
+          <label class="stagectl slider">Atoms read
+            <input type="range" min="1" max="43" step="1" value="43" aria-label="Number of atoms of the head that are read, largest weight first">
+            <output class="count">43 of 43</output>
+          </label>
+        </div>
+        <canvas aria-label="Exemplars with their masks, the atoms of the car head by weight, and a test image with the patches the head marks"></canvas>
+        <p class="stageread" aria-live="polite"></p>
+      </div>
+      <p class="stagenote"><span class="key mask"></span>car mask, by pixel <span class="key share"></span>share of a patch inside the mask <span class="key marked"></span>patches the head marks</p>
+      <p class="stagenote">The paper’s car head (<i>B</i> = 10, no graph term). Reading fewer atoms cuts this head short; it is not fit again. Pick an atom to see it alone.</p>
+    </div>
+
+    <div class="steppanel" id="step-3" role="tabpanel" aria-labelledby="step-tab-3">
+      <div class="steptext">
+        <p><b>3.1 A few exemplars show only some atoms.</b> A head fit to a few exemplars learns weights only for the atoms
+        active on their patches. It misses the atoms that the concept activates in images it has not seen.</p>
+        <p><b>3.2 A co-occurrence graph from unlabeled codes.</b> Atoms that serve one concept tend to be active together.
+        The graph is built from the training images without labels. It links atoms <span class="tex">i</span> and <span class="tex">j</span> by the positive
+        point-wise mutual information <span class="tex">\max\!\big(0,\log\tfrac{N\,n_{ij}}{n_i\,n_j}\big)</span>, where <span class="tex">N</span> counts the
+        training patches, <span class="tex">n_i</span> those where atom <span class="tex">i</span> is active and <span class="tex">n_{ij}</span> those where both are. Each atom keeps
+        its <span class="tex">\kappa</span> strongest links.</p>
+        <p><b>3.3 The graph adaptor.</b> With <span class="tex">\mathbf{L}</span> the normalized Laplacian of the graph, the head solves</p>
+        <div class="tex block">\min_{\mathbf{w},\,b}\ \mathcal{L}_{\mathrm{cls}}(\mathbf{w},b)+\lambda\lVert\mathbf{w}\rVert_1+\lambda_g\,\mathbf{w}^{\top}\mathbf{L}\,\mathbf{w}</div>
+        <p>The last term is small when linked atoms receive similar weights. An atom that is inactive on every exemplar patch can
+        therefore take weight from its neighbors, so the head can respond to forms of the concept that no exemplar shows.</p>
+      </div>
+      <div class="stage" data-stage="3">
+        <div class="stagebar">
+          <label class="stagectl slider">Graph term
+            <input type="range" min="0" max="1" step="1" value="1" aria-label="Graph term off or on">
+            <output class="rho">off</output>
+          </label>
+        </div>
+        <canvas aria-label="Co-occurrence graph of the atoms of the car head, drawn in space, and the patches the head marks on a test image"></canvas>
+        <p class="stageread" aria-live="polite"></p>
+      </div>
+      <p class="stagenote"><span class="key frame kept"></span>atom from the exemplars <span class="key frame added"></span>atom the graph term adds <span class="key unseen"></span>inactive on every exemplar <span class="key mask"></span>car mask, by pixel <span class="key base"></span>marked without the graph term <span class="key gain"></span>marked only with it</p>
+      <p class="stagenote">The paper’s car heads (<i>B</i> = 10) without the graph term and at the graph weight chosen on validation. A line links two atoms of the co-occurrence graph; the inner wire frame holds the atoms from the exemplars. The added atoms shown matter most on this image or link the most shown atoms. Drag to turn; pick an atom or a patch.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap text" id="results">
+  <h2>Results on public benchmarks</h2>
+  <div class="tablebox">
+    <div class="tabcap"><b>Grounding and retrieval on public benchmarks.</b> CLIP ViT-L/14 on the test set, <i>k</i> = 32,
+    <i>B</i> = 10. Composite columns give the mAP over queries &ldquo;c<sub>1</sub> next to c<sub>2</sub>&rdquo;.
+    &dagger; our implementation. &Dagger; reads the heads of CityPedia without the graph adaptor. &sect; an upper bound that is
+    not ranked. Zero-shot retrieval is in italics. Darker and lighter fill mark the best and second best per column.</div>
+    <div class="tscroll" data-table="public_main"></div>
+  </div>
+  <figure class="paperfig">
+    <img src="img/paper/public_grounding_full.webp" alt="All classes at once on the test set, two images per dataset" loading="lazy">
+    <figcaption><b>All classes at once on the test set, two images per dataset.</b> The columns show the image, its
+    annotation (GT), the PatchSAE readout and CityPedia. Each patch takes the color of its class in the legend, and a
+    patch without a class shows the image in light gray. PatchSAE trains no head, and each class uses the single SAE atom
+    that fits it best on the masked exemplars. CityPedia uses the sparse heads fit with the graph adaptor. Both read the
+    same SAE (<i>k</i> = 32) and the same 10 masked exemplars. The images are the best cases for CityPedia under a fixed
+    rule.</figcaption>
+  </figure>
+</section>
+
+<section class="part" id="demo-grounding">
+  <div class="wrap">
+    <p class="kicker"><span class="patch c1" aria-hidden="true"></span>Grounding demo</p>
+    <h3 class="subhead">All classes at once on one image</h3>
+    <p class="intro">Each patch takes the class with the largest head score (<i>k</i> = 32, <i>B</i> = 10 masked exemplars).
+    Compare the ground truth with PatchSAE, which uses the best single atom per class, and with CityPedia, which uses heads
+    with the graph adaptor. Select a class in the legend to show only that class.</p>
+    <div id="ground-body"></div>
+  </div>
+</section>
+
+<section class="wrap part" id="demo-composite">
+  <p class="kicker"><span class="patch c2" aria-hidden="true"></span>Composite query demo</p>
+  <h3 class="subhead">Two concepts combined after encoding</h3>
+  <p class="intro">Every head gives a patch map on the same stored codes. A composite query combines the maps of
+  its two concepts with no new labels and no new pass over the images. The queries here are
+  &ldquo;c<sub>1</sub> next to c<sub>2</sub>&rdquo; on the test sets. Switch the layers to see each concept and their
+  combination.</p>
+  <div id="comp-body"></div>
+</section>
+
+<section id="demo-map">
+  <div class="wrap">
+    <p class="kicker"><span class="patch c3" aria-hidden="true"></span>Case study, NYC archive</p>
+    <h2>Where and when a concept appears in New York City</h2>
+    <p class="intro">The archive holds 3,795,916 frames from 946 public NYC traffic cameras in February and March 2023.
+    Every frame is encoded once. Each layer below is one query on the stored codes, drawn next to a record kept outside
+    the archive. Drag to move, scroll to zoom, and select a camera.</p>
+    <div class="controls">
+      <div id="map-tabs"></div>
+      <div id="map-boroughs"></div>
+    </div>
+    <div class="mapgrid">
+      <div class="mapbox">
+        <canvas id="map" aria-label="Map of New York City cameras"></canvas>
+        <div class="mapctl">
+          <button id="map-in" type="button" title="Zoom in">+</button>
+          <button id="map-out" type="button" title="Zoom out">&minus;</button>
+          <button id="map-reset" type="button" class="wide" title="Reset view">Reset</button>
+        </div>
+        <div class="maplegend" id="map-legend"></div>
+        <div class="tooltip" id="map-tip" hidden></div>
+      </div>
+      <aside class="side">
+        <div id="map-camera" class="card"></div>
+      </aside>
+    </div>
+    <p class="note" id="map-note"></p>
+  </div>
+</section>
+
+<section class="wrap part" id="demo-nyc-composite">
+  <p class="kicker"><span class="patch c4" aria-hidden="true"></span>Composite query demo</p>
+  <h3 class="subhead">Two concepts combined on NYC frames</h3>
+  <p class="intro">The same operation on the archive. A car in a bus lane combines the car head with a bus-lane
+  region. Street parking combines the car head on two frames 15 minutes apart. Switch the layers to see each part and
+  their combination on the frames that the paper studied.</p>
+  <div class="controls"><div id="nyc-comp-tabs"></div></div>
+  <div id="nyc-comp-body"></div>
+</section>
+
+<section class="wrap text" id="nyc-results">
+  <figure class="paperfig">
+    <img src="img/paper/nyc_boroughs.webp" alt="MTA bus and school bus queries on the NYC archive" loading="lazy">
+    <figcaption><b>MTA bus and school bus queries on the NYC archive</b> (day frames, February and March 2023).
+    (a) Manhattan. Each dot gives the share of the camera's frames among the top 30,000 of the MTA bus query, and a ring
+    marks a camera with frames among the 300 top school bus frames. The lines are MTA bus routes. (b) Hits per 10,000
+    frames by hour for the school bus query (top) and the MTA bus query (bottom). Shares and hits come from the query
+    ranking and are not judged presence.</figcaption>
+  </figure>
+  <figure class="paperfig">
+    <img src="img/paper/nyc_composites.webp" alt="Bus-lane query on the NYC archive" loading="lazy">
+    <figcaption><b>Bus-lane query on the NYC archive.</b> A camera near a lane is colored by the share of its frames among
+    the top frames of the bus-lane query. Black rings mark cameras with a top frame that human experts judged to show a
+    vehicle other than a bus in a bus lane. A matched frame is not a violation, because a frame cannot show whether a
+    vehicle is turning or is allowed in the lane. The bottom panel repeats the four frames with car (blue) and bus-lane
+    (orange) highlights from zero-shot SAM 3, from one PatchSAE atom per concept, and from CityPedia heads with the
+    graph adaptor.</figcaption>
+  </figure>
+</section>
+
+<section class="wrap text" id="events">
+  <h3 class="subhead">Rare events in the archive</h3>
+  <p class="intro">Three event sequences from the supplementary material. In each, the head for people rises above the usual level of the camera view. The names of the marathon and the accident are the reading of a human expert.</p>
+  <figure class="eventfig">
+    <div class="eventrow">
+      <div class="eventframe"><img src="img/nyc/events/parade_1.jpg" width="352" height="240" alt="The St Patrick's Day parade on Fifth Avenue, parade day, 11:30" loading="lazy"><span>parade day, 11:30</span></div>
+      <div class="eventframe"><img src="img/nyc/events/parade_2.jpg" width="352" height="240" alt="The St Patrick's Day parade on Fifth Avenue, parade day, 12:15" loading="lazy"><span>parade day, 12:15</span></div>
+      <div class="eventframe"><img src="img/nyc/events/parade_3.jpg" width="352" height="240" alt="The St Patrick's Day parade on Fifth Avenue, parade day, 13:30" loading="lazy"><span>parade day, 13:30</span></div>
+      <div class="eventframe"><img src="img/nyc/events/parade_4.jpg" width="352" height="240" alt="The St Patrick's Day parade on Fifth Avenue, same view, previous Friday 11:30" loading="lazy"><span>same view, previous Friday 11:30</span></div>
+    </div>
+    <figcaption><b>The St Patrick's Day parade on Fifth Avenue.</b> The first three frames come from the three assessable views of the parade route on the parade day, and the last shows the view of the first frame on the previous Friday. For day frames, the people head marks a share of the patches, and its mean between 11:00 and 16:30 ranks the parade day highest among Fridays on all three views.</figcaption>
+  </figure>
+  <figure class="eventfig">
+    <div class="eventrow">
+      <div class="eventframe"><img src="img/nyc/events/marathon_1.jpg" width="352" height="240" alt="Marathon event in Manhattan, 09:45" loading="lazy"><span>09:45</span></div>
+      <div class="eventframe"><img src="img/nyc/events/marathon_2.jpg" width="352" height="240" alt="Marathon event in Manhattan, 10:15" loading="lazy"><span>10:15</span></div>
+      <div class="eventframe"><img src="img/nyc/events/marathon_3.jpg" width="352" height="240" alt="Marathon event in Manhattan, 11:00" loading="lazy"><span>11:00</span></div>
+      <div class="eventframe"><img src="img/nyc/events/marathon_4.jpg" width="352" height="240" alt="Marathon event in Manhattan, one week later, 11:45" loading="lazy"><span>one week later, 11:45</span></div>
+    </div>
+    <figcaption><b>Marathon event in Manhattan.</b> The sequence discovered by the rise of the people head marks this Sunday morning event, and a human expert verified a marathon in it. The first three frames come from that morning in time order, and the last shows the same view one week later.</figcaption>
+  </figure>
+  <figure class="eventfig">
+    <div class="eventrow">
+      <div class="eventframe"><img src="img/nyc/events/bridge_1.jpg" width="352" height="240" alt="A traffic accident on the bridge, 14:00" loading="lazy"><span>14:00</span></div>
+      <div class="eventframe"><img src="img/nyc/events/bridge_2.jpg" width="352" height="240" alt="A traffic accident on the bridge, 14:30" loading="lazy"><span>14:30</span></div>
+      <div class="eventframe"><img src="img/nyc/events/bridge_3.jpg" width="352" height="240" alt="A traffic accident on the bridge, 15:15" loading="lazy"><span>15:15</span></div>
+      <div class="eventframe"><img src="img/nyc/events/bridge_4.jpg" width="352" height="240" alt="A traffic accident on the bridge, 15:30" loading="lazy"><span>15:30</span></div>
+    </div>
+    <figcaption><b>A traffic accident on the bridge.</b> The people head ranks this half-day window high against the camera's own history, and a human expert verified an accident with firefighters and a fire truck. The four frames come from one afternoon in time order, with the local time under each.</figcaption>
+  </figure>
+</section>
+
+<section class="wrap text" id="cite">
+  <h2>BibTeX</h2>
+  <!-- EDIT: authors, venue and year. -->
+  <div class="bibbox">
+    <button class="copy" id="bib-copy" type="button">Copy</button>
+<pre class="bib" id="bib-text">@article{citypedia,
+  title  = {CityPedia: Mask-Grounded Concept Acquisition for Urban Visual Analysis},
+  author = {Author list to be added},
+  note   = {Under review},
+  year   = {2026}
+}</pre>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap text">
+    <p><b>Data sources.</b> NYC DOT real-time traffic cameras. NYC DCP borough boundaries. MTA static GTFS bus feeds
+    (spring 2023). NYC DOT Bus Lanes, Local Streets (NYC Open Data). NYC DOE school locations. Public benchmarks:
+    TSP6K, Cityscapes and BDD100K. All demos show cases that the paper tested. No model runs in this page.</p>
+  </div>
+</footer>
+
+<script src="data/tables.js"></script>
+<script src="data/nyc.js"></script>
+<script src="data/nyc_frames.js"></script>
+<script src="data/public.js"></script>
+<script src="data/mosaic.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="data/steps.js"></script>
+<script src="data/step_sheets.js"></script>
+<script src="js/common.js"></script>
+<script src="js/tables.js"></script>
+<script src="js/map.js"></script>
+<script src="js/composite.js"></script>
+<script src="js/grounding.js"></script>
+<script src="js/page.js"></script>
+<script src="vendor/three/three.min.js"></script>
+<script src="js/graph3d.js"></script>
+<script src="js/steps2d.js"></script>
+</body>
+</html>
