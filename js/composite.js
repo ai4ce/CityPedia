@@ -214,16 +214,17 @@
       pickImage(example.rows.ours[0].image_id);
     }
 
-    // All composite queries at once: one spoke per query, one outline per method, and the same queries as a list.
+    // All composite queries at once: one spoke per query, one outline per method, the same queries as a list, and one view per backbone.
     function overview() {
       const rows = CP.public.composite.table.filter((row) => row.clean);
-      const mean = (arm) => rows.reduce((sum, row) => sum + row.ap[arm], 0) / rows.length;
+      const extra = CP.backbones;
+      const models = extra ? extra.models : [{ id: "clip", name: "CLIP" }];
+      const apOf = (row, model) => (extra ? extra.ap[`${row.dataset}|${row.query}`][model.id] : row.ap);
       const angle = (i) => (i / rows.length) * 2 * Math.PI - Math.PI / 2;
       const at = (i, value, radius = RADAR_R) => [RADAR_C + Math.cos(angle(i)) * radius * value, RADAR_C + Math.sin(angle(i)) * radius * value];
       const pt = (xy) => xy.map((v) => v.toFixed(1)).join(",");
       const scale = (ap) => Math.max(0, (ap - RADAR_MIN) / (1 - RADAR_MIN));
       const dot = (i, ap) => at(i, scale(ap));
-      const outline = (arm) => rows.map((row, i) => pt(dot(i, row.ap[arm]))).join(" ");
       const arc = (from, to) => {
         const half = Math.PI / rows.length - RADAR_ARC_GAP;
         const a0 = angle(from) - half, a1 = angle(to) + half;
@@ -235,43 +236,62 @@
         const last = groups[groups.length - 1];
         if (last && last.name === row.dataset) last.to = i; else groups.push({ name: row.dataset, from: i, to: i });
       });
-      const svg = [
-        `<svg viewBox="0 0 ${RADAR_C * 2} ${RADAR_C * 2}" role="img" aria-label="Average precision of every composite query for zero-shot retrieval with CLIP and for CityPedia">`,
-        ...RADAR_RINGS.map((v) => `<circle class="ring" cx="${RADAR_C}" cy="${RADAR_C}" r="${(RADAR_R * scale(v)).toFixed(1)}"/>`),
-        ...RADAR_RINGS.map((v) => { const [x, y] = at(0.5, scale(v)); return `<text class="tick" x="${x.toFixed(1)}" y="${y.toFixed(1)}">${v.toFixed(1)}</text>`; }),
-        ...rows.map((_, i) => `<line class="spoke" data-i="${i}" x1="${RADAR_C}" y1="${RADAR_C}" x2="${at(i, 1)[0].toFixed(1)}" y2="${at(i, 1)[1].toFixed(1)}"/>`),
-        ...groups.map((g) => `<path class="arc" d="${arc(g.from, g.to)}"/>`),
-        ...groups.map((g) => { const mid = (g.from + g.to) / 2; const [x, y] = at(mid, 1, RADAR_NAME); const side = x > RADAR_C + RADAR_SIDE ? "start" : x < RADAR_C - RADAR_SIDE ? "end" : "middle"; return `<text class="set" style="text-anchor:${side}" x="${x.toFixed(1)}" y="${y.toFixed(1)}">${g.name}</text>`; }),
-        `<polygon class="shape zs" points="${outline("zeroshot")}"/>`,
-        `<polygon class="shape ours" points="${outline("ours")}"/>`,
-        ...rows.map((row, i) => { const a = dot(i, row.ap.zeroshot), b = dot(i, row.ap.ours); return `<line class="gain${row.ap.ours < row.ap.zeroshot ? " down" : ""}" data-i="${i}" x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}"/>`; }),
-        ...rows.flatMap((row, i) => [`<circle class="dot zs" data-i="${i}" cx="${dot(i, row.ap.zeroshot)[0].toFixed(1)}" cy="${dot(i, row.ap.zeroshot)[1].toFixed(1)}" r="4"/>`,
-          `<circle class="dot ours" data-i="${i}" cx="${dot(i, row.ap.ours)[0].toFixed(1)}" cy="${dot(i, row.ap.ours)[1].toFixed(1)}" r="4"/>`]),
-        ...rows.map((_, i) => { const [x, y] = at(i, 1, RADAR_NUM); return `<text class="num" data-i="${i}" x="${x.toFixed(1)}" y="${y.toFixed(1)}">${i + 1}</text>`; }),
-        "</svg>"].join("");
       const key = (mark, text) => el("li", {}, el("i", { class: mark }), text);
-      const chart = el("div", { class: "radar" }, el("div", { html: svg }),
-        el("ul", { class: "radar-key" }, key("sw zs", "Zero-shot (CLIP)"), key("sw ours", "CityPedia"), key("seg", "Gain in AP"), key("seg down", "Loss in AP")));
-      const items = rows.map((row, i) => {
-        const gain = row.ap.ours - row.ap.zeroshot;
-        return el("li", { "data-i": String(i), tabindex: "0" },
-          el("span", { class: "n", text: String(i + 1) }),
-          el("span", { class: "q" }, el("b", { text: row.query.replace("-", " next to ") }), el("small", { text: row.dataset })),
-          el("span", { class: "v zs", text: fmt(row.ap.zeroshot, 3) }),
-          el("span", { class: "v ours", text: fmt(row.ap.ours, 3) }),
-          el("span", { class: "d" + (gain < 0 ? " down" : ""), text: (gain < 0 ? "−" : "+") + fmt(Math.abs(gain), 3) }));
-      });
-      const list = el("ol", { class: "qlist" },
-        el("li", { class: "head", "aria-hidden": "true" }, el("span", {}), el("span", { text: "Query" }),
-          el("span", { class: "v" }, el("i", { class: "sw zs" }), "Zero-shot"), el("span", { class: "v" }, el("i", { class: "sw ours" }), "CityPedia"), el("span", { class: "d", text: "Change" })),
-        ...items,
-        el("li", { class: "total" }, el("span", {}), el("span", { class: "q" }, el("b", { text: `Mean of the ${rows.length} queries` })),
-          el("span", { class: "v zs", text: fmt(mean("zeroshot"), 3) }), el("span", { class: "v ours", text: fmt(mean("ours"), 3) }),
-          el("span", { class: "d", text: "+" + fmt(mean("ours") - mean("zeroshot"), 3) })));
+
+      function radar(model, aps) {
+        const outline = (arm) => aps.map((ap, i) => pt(dot(i, ap[arm]))).join(" ");
+        const svg = [
+          `<svg viewBox="0 0 ${RADAR_C * 2} ${RADAR_C * 2}" role="img" aria-label="Average precision of every composite query for zero-shot retrieval with ${model.name} and for CityPedia on ${model.name}">`,
+          ...RADAR_RINGS.map((v) => `<circle class="ring" cx="${RADAR_C}" cy="${RADAR_C}" r="${(RADAR_R * scale(v)).toFixed(1)}"/>`),
+          ...RADAR_RINGS.map((v) => { const [x, y] = at(0.5, scale(v)); return `<text class="tick" x="${x.toFixed(1)}" y="${y.toFixed(1)}">${v.toFixed(1)}</text>`; }),
+          ...rows.map((_, i) => `<line class="spoke" data-i="${i}" x1="${RADAR_C}" y1="${RADAR_C}" x2="${at(i, 1)[0].toFixed(1)}" y2="${at(i, 1)[1].toFixed(1)}"/>`),
+          ...groups.map((g) => `<path class="arc" d="${arc(g.from, g.to)}"/>`),
+          ...groups.map((g) => { const mid = (g.from + g.to) / 2; const [x, y] = at(mid, 1, RADAR_NAME); const side = x > RADAR_C + RADAR_SIDE ? "start" : x < RADAR_C - RADAR_SIDE ? "end" : "middle"; return `<text class="set" style="text-anchor:${side}" x="${x.toFixed(1)}" y="${y.toFixed(1)}">${g.name}</text>`; }),
+          `<polygon class="shape zs" points="${outline("zeroshot")}"/>`,
+          `<polygon class="shape ours" points="${outline("ours")}"/>`,
+          ...aps.map((ap, i) => { const a = dot(i, ap.zeroshot), b = dot(i, ap.ours); return `<line class="gain${ap.ours < ap.zeroshot ? " down" : ""}" data-i="${i}" x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}"/>`; }),
+          ...aps.flatMap((ap, i) => [`<circle class="dot zs" data-i="${i}" cx="${dot(i, ap.zeroshot)[0].toFixed(1)}" cy="${dot(i, ap.zeroshot)[1].toFixed(1)}" r="4"/>`,
+            `<circle class="dot ours" data-i="${i}" cx="${dot(i, ap.ours)[0].toFixed(1)}" cy="${dot(i, ap.ours)[1].toFixed(1)}" r="4"/>`]),
+          ...rows.map((_, i) => { const [x, y] = at(i, 1, RADAR_NUM); return `<text class="num" data-i="${i}" x="${x.toFixed(1)}" y="${y.toFixed(1)}">${i + 1}</text>`; }),
+          "</svg>"].join("");
+        return el("div", { class: "radar" }, el("div", { html: svg }),
+          el("ul", { class: "radar-key" }, key("sw zs", `Zero-shot (${model.name})`), key("sw ours", `CityPedia (${model.name})`), key("seg", "Gain in AP"), key("seg down", "Loss in AP")));
+      }
+
+      function queryList(aps) {
+        const mean = (arm) => aps.reduce((sum, ap) => sum + ap[arm], 0) / aps.length;
+        const change = (gain) => (gain < 0 ? "−" : "+") + fmt(Math.abs(gain), 3);
+        const items = rows.map((row, i) => {
+          const gain = aps[i].ours - aps[i].zeroshot;
+          return el("li", { "data-i": String(i), tabindex: "0" },
+            el("span", { class: "n", text: String(i + 1) }),
+            el("span", { class: "q" }, el("b", { text: row.query.replace("-", " next to ") }), el("small", { text: row.dataset })),
+            el("span", { class: "v zs", text: fmt(aps[i].zeroshot, 3) }),
+            el("span", { class: "v ours", text: fmt(aps[i].ours, 3) }),
+            el("span", { class: "d" + (gain < 0 ? " down" : ""), text: change(gain) }));
+        });
+        return el("ol", { class: "qlist" },
+          el("li", { class: "head", "aria-hidden": "true" }, el("span", {}), el("span", { text: "Query" }),
+            el("span", { class: "v" }, el("i", { class: "sw zs" }), "Zero-shot"), el("span", { class: "v" }, el("i", { class: "sw ours" }), "CityPedia"), el("span", { class: "d", text: "Change" })),
+          ...items,
+          el("li", { class: "total" }, el("span", {}), el("span", { class: "q" }, el("b", { text: `Mean of the ${rows.length} queries` })),
+            el("span", { class: "v zs", text: fmt(mean("zeroshot"), 3) }), el("span", { class: "v ours", text: fmt(mean("ours"), 3) }),
+            el("span", { class: "d" + (mean("ours") < mean("zeroshot") ? " down" : ""), text: change(mean("ours") - mean("zeroshot")) })));
+      }
+
+      const grid = el("div", { class: "overgrid" });
+      const show = (id) => {
+        const model = models.find((m) => m.id === id) || models[0];
+        const aps = rows.map((row) => apOf(row, model));
+        grid.replaceChildren(radar(model, aps), queryList(aps));
+      };
+      const picker = buttonGroup(models.map((m) => ({ id: m.id, label: m.name })), "chip", show);
       const root = el("div", { class: "card overview" },
         el("h3", { text: `All ${rows.length} composite queries with fitted heads` }),
-        el("p", { class: "muted", text: `Average precision on the test set (k = 32, B = 10), one spoke per query. The radial axis starts at ${RADAR_MIN} at the center and ends at 1 at the rim. The thick segment on a spoke is the change from zero-shot retrieval to CityPedia.` }),
-        el("div", { class: "overgrid" }, chart, list));
+        el("p", { class: "muted", text: `Average precision on the test set (k = 32, B = 10), one spoke per query. The radial axis starts at ${RADAR_MIN} at the center and ends at 1 at the rim. The thick segment on a spoke is the change from zero-shot retrieval to CityPedia.` + (models.length > 1 ? " Each backbone has its own SAE and its own heads, and zero-shot retrieval uses the output embedding of the same backbone." : "") }),
+        models.length > 1 ? picker.root : null,
+        grid);
+      picker.select(models[0].id);
       const mark = (i) => root.querySelectorAll("[data-i]").forEach((node) => node.classList.toggle("on", node.dataset.i === i));
       root.addEventListener("pointerover", (event) => { const node = event.target.closest("[data-i]"); mark(node ? node.dataset.i : null); });
       root.addEventListener("pointerleave", () => mark(null));
