@@ -319,18 +319,20 @@
     const GROUND = groundOf(host);
     const A = D.acquire;
     const COLS = 3, ROWS = Math.ceil(A.exemplars.length / COLS), INNER = 6;
-    const TILE_COLS = Math.ceil(Math.sqrt(A.atoms.length)), TILE_ROWS = Math.ceil(A.atoms.length / TILE_COLS);
+    // The grid shows full rows only: the atoms of smallest weight that would start a short last row are left out.
+    const TOTAL = A.atoms.length, TILE_COLS = Math.ceil(Math.sqrt(TOTAL));
+    const ATOMS = A.atoms.slice(0, TOTAL - (TOTAL % TILE_COLS)), TILE_ROWS = ATOMS.length / TILE_COLS;
     const PG = A.pixel_grid, FLOW_GAP = 76;
     const outline = (item) => bits(item.pixels, PG * PG);
     const views = A.exemplars.map((e) => ({ data: e, truth: e.mask, share: e.share, pixels: outline(e) })).concat([{ data: A.test, truth: A.test.truth, pixels: outline(A.test) }]);
     const pics = views.map((view) => picture({ img: view.data.img, size: [1, 1] }, () => { stage.dirty = true; }));
     const sheet = picture({ img: A.sheet.img, size: [1, 1] }, () => { stage.dirty = true; });
     const slider = host.querySelector('input[type="range"]');
-    slider.max = A.atoms.length;
-    slider.value = A.atoms.length;
-    const lit = eased(views.length * PATCHES), tileLit = eased(A.atoms.length);
+    slider.max = ATOMS.length;
+    slider.value = ATOMS.length;
+    const lit = eased(views.length * PATCHES), tileLit = eased(ATOMS.length);
     const topWeight = Math.abs(A.weights[0]);
-    let count = A.atoms.length, pick = -1;
+    let count = ATOMS.length, pick = -1;
 
     const viewRect = (i, r) => {
       if (i === views.length - 1) return r.test;
@@ -365,7 +367,7 @@
             drawArrow(ctx, [x, from.y + from.h + 8], [x, to.y - LABEL_H - 6], word);
           }
         });
-        label(ctx, `${A.atoms.length} atoms of the head, by weight`, r.atoms);
+        label(ctx, ATOMS.length === TOTAL ? `${TOTAL} atoms of the head, by weight` : `Top ${ATOMS.length} of the ${TOTAL} atoms of the head, by weight`, r.atoms);
         label(ctx, "Test image", r.test);
         views.forEach((view, i) => {
           const box = viewRect(i, r);
@@ -380,7 +382,7 @@
           drawMask(ctx, view.pixels, PG, box, view.share ? 1.5 : 2);
         });
         const source = A.sheet.tile;
-        A.atoms.forEach((atom, slot) => {
+        ATOMS.forEach((atom, slot) => {
           const box = tileRect(slot, r.atoms);
           if (sheet.image.complete && sheet.image.naturalWidth) {
             ctx.drawImage(sheet.image, (slot % A.sheet.columns) * source, Math.floor(slot / A.sheet.columns) * source, source, source, box.x + 1, box.y + 1, box.w - 2, box.h - 2);
@@ -406,23 +408,23 @@
           where.forEach((patch) => { lit.target[i * PATCHES + patch] = 1; });
           if (view !== test) { total += view.truth.reduce((n, t) => n + t, 0); inMask += where.filter((patch) => view.truth[patch]).length; }
         });
-        A.atoms.forEach((atom, slot) => { tileLit.target[slot] = slot === pick ? 1 : 0.35; });
-        readout(host, `Atom <b>#${A.atoms[pick]}</b>, weight ${A.weights[pick].toFixed(1)}: active on <b>${percent(inMask / total)}</b> of the masked patches of these exemplars`);
+        ATOMS.forEach((atom, slot) => { tileLit.target[slot] = slot === pick ? 1 : 0.35; });
+        readout(host, `Atom <b>#${ATOMS[pick]}</b>, weight ${A.weights[pick].toFixed(1)}: active on <b>${percent(inMask / total)}</b> of the masked patches of these exemplars`);
       } else {           // the head with its first `count` atoms
         views.forEach((view, i) => { const on = view === test ? marked(view, count) : null; for (let p = 0; p < PATCHES; p++) lit.target[i * PATCHES + p] = on ? on[p] : 0; });
-        A.atoms.forEach((atom, slot) => { tileLit.target[slot] = slot < count ? 1 : 0; });
+        ATOMS.forEach((atom, slot) => { tileLit.target[slot] = slot < count ? 1 : 0; });
         const on = marked(test, count);
         let hit = 0, all = 0, truth = 0;
         for (let p = 0; p < PATCHES; p++) { all += on[p]; truth += test.truth[p]; hit += on[p] && test.truth[p] ? 1 : 0; }
-        readout(host, `First <b>${count}</b> of ${A.atoms.length} atoms: <b>${percent(hit / truth)}</b> of the car patches of the test image marked, precision ${percent(all ? hit / all : 0)}`);
+        readout(host, `First <b>${count}</b> of ${ATOMS.length} atoms: <b>${percent(hit / truth)}</b> of the car patches of the test image marked, precision ${percent(all ? hit / all : 0)}`);
       }
-      host.querySelector(".count").textContent = count + " of " + A.atoms.length;
+      host.querySelector(".count").textContent = count + " of " + ATOMS.length;
       stage.dirty = true;
     }
     function pickAt(event) {
       const point = stage.point(event), r = stage.rects.atoms, side = r.w / TILE_COLS;
       const slot = inside(point, r) ? Math.floor((point[1] - r.y) / side) * TILE_COLS + Math.floor((point[0] - r.x) / side) : -1;
-      const next = slot >= 0 && slot < A.atoms.length ? slot : -1;
+      const next = slot >= 0 && slot < ATOMS.length ? slot : -1;
       // A tap outside the atoms, or a mouse that moves off them, goes back to the head.
       if (next < 0 && event.type === "pointermove" && event.pointerType !== "mouse") return;
       if (next !== pick) { pick = next; show(); }
