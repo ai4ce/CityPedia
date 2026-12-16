@@ -21,7 +21,6 @@
   --accent-1: #d4ebff;
   --accent-2: #95c3e9;
   --orange: #df6a2e;
-  --arxiv: #b31b1b;
   --good: #15803d;
   --bad: #b45309;
   --r-s: 6px;
@@ -186,18 +185,19 @@ main { background: var(--bg); }
 }
 .hero-clock .sep { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.6; }
 #hero-time { color: var(--hero-ink); }
-.hero .btn:not(.arxiv) { background: #fffdf8; color: #1d1b16; }
-.hero .btn:not(.arxiv):hover { background: #ece7da; }
-.actions { display: flex; flex-wrap: wrap; gap: 12px 16px; justify-content: center; align-items: center; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px 12px; justify-content: center; align-items: center; }
 .btn {
   display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 24px; border-radius: 22px;
   background: var(--ink); color: #fff; text-decoration: none; font-weight: 500; font-size: 15px;
   transition: background-color 150ms var(--ease), transform 150ms var(--ease);
 }
 .btn svg { width: 18px; height: 18px; flex: none; }
+.btn svg.hf { width: 24px; height: 22px; }
+.btn svg.pdf { width: 20px; height: 20px; }
 .btn:hover { background: #38342c; }
-.btn.arxiv { background: var(--arxiv); }
-.btn.arxiv:hover { background: #8f1616; }
+.hero .btn { height: 38px; padding: 0 18px; border-radius: 19px; gap: 7px; font-size: 14px; background: #fffdf8; color: #1d1b16; }
+.hero .btn:hover { background: #ece7da; }
+.btn svg.ax { width: 14px; height: 19px; }
 .btn:active { transform: scale(0.98); }
 .btn.ghost { background: var(--bg); color: var(--ink); border: 1px solid var(--line-2); }
 .btn.ghost:hover { background: var(--raised); }
