@@ -1,0 +1,27 @@
+# @package _global_
+# Table "SAE families on four backbones" of the paper, the rows "CityPedia without the graph
+# adaptor": TopK, BatchTopK and Matryoshka at k = 4 on four backbones, sparse head, B = 30.
+# The preset runs seed 0; the paper prints the mean of seeds 0, 1, 2. Not here: the rows
+# "CityPedia" (with the graph adaptor) and the reconstruction rows (FVU, MSE).
+#
+#   uv run python -m citypedia.run.fit -m +experiment=sae_families
+#   uv run python -m citypedia.run.table -m +experiment=sae_families sae=topk,batchtopk,matryoshka backbone=clip_vitl14,siglip_so400m,pe_core_l14,qwen3_vl_emb_2b
+defaults:
+  - override /head: sparse
+
+sae:
+  dictionary_size: 16384
+  k: 4
+budget: 30
+
+table:
+  datasets: [tsp6k, cityscapes, bdd100k]
+  seeds: [0]
+  rows: [sparse]
+
+hydra:
+  sweeper:
+    params:
+      dataset: tsp6k,cityscapes,bdd100k
+      backbone: clip_vitl14,siglip_so400m,pe_core_l14,qwen3_vl_emb_2b
+      sae: topk,batchtopk,matryoshka

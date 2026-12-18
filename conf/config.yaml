@@ -1,0 +1,42 @@
+defaults:
+  - dataset: tsp6k
+  - backbone: clip_vitl14
+  - sae: topk
+  - head: graph
+  - baseline: null             # chosen on the command line of `baseline`
+  - _self_
+
+seed: 0                      # SAE training seed
+budget: 10                   # masked exemplar images (B)
+orders: [41, 42, 43]         # exemplar draws; results are means over them
+split_seed: 40               # train / validation split of the official training set
+data_root: ${oc.env:CITYPEDIA_DATA}
+out_root: ${oc.env:CITYPEDIA_OUT,./outputs}
+device: cuda
+checkpoints_url: https://huggingface.co/ai4ce/CityPedia-SAE/resolve/main  # for `download`
+force: false                 # a stage that finds its product skips the work
+workers: 8                   # processes for file hashing and label decoding
+record: false                # maintainers: `prepare` writes the lists of splits/ and checksums/
+
+# What `table` prints: one row per name, one column group per dataset, means over the seeds
+table:
+  datasets: ["${dataset.name}"]
+  seeds: ["${seed}"]
+  rows: [gt_patch, random, best_atom, argmax, sparse, graph]
+
+# SAE training recipe, shared by all families
+train:
+  passes: 10
+  images_per_step: 16
+  lr: 3.0e-4
+  warmup_steps: 5
+  gradient_clip_norm: 1.0
+  aux_coefficient: 0.03125
+  dead_threshold_steps: 5000
+
+hydra:
+  run:
+    dir: ${out_root}/logs/${now:%Y-%m-%d_%H-%M-%S}
+  sweep:
+    dir: ${out_root}/logs/${now:%Y-%m-%d_%H-%M-%S}
+    subdir: ${hydra.job.num}

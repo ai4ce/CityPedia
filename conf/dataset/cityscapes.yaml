@@ -1,0 +1,37 @@
+name: cityscapes
+# leftImg8bit_trainvaltest.zip and gtFine_trainvaltest.zip, unpacked under ${data_root}/cityscapes
+images: leftImg8bit/{split}/*/*_leftImg8bit.png
+label: gtFine/{split}/{parent}/{id}_gtFine_labelIds.png
+splits: {train: train, evaluation: val}
+id_suffix: _leftImg8bit
+group: '^(?P<group>[a-z_]+_\d{6})_\d{6}$'   # city and sequence
+encoding: cityscapes_label_ids
+classes:
+  - road
+  - sidewalk
+  - building
+  - wall
+  - fence
+  - pole
+  - traffic light
+  - traffic sign
+  - vegetation
+  - terrain
+  - sky
+  - person
+  - rider
+  - car
+  - truck
+  - bus
+  - train
+  - motorcycle
+  - bicycle
+# Composite queries "a next to b": the fixed pairs with at least 30 positive images in the
+# validation and in the test role.
+composite:
+  - [car, sidewalk]
+  - [person, road]
+  - [person, car]
+  - [bicycle, person]
+  - [truck, road]
+  - [vegetation, sidewalk]

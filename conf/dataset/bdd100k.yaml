@@ -1,0 +1,38 @@
+name: bdd100k
+# bdd100k_images_10k.zip and bdd100k_sem_seg_labels_trainval.zip, unpacked under ${data_root}/bdd100k
+images: images/10k/{split}/*.jpg
+label: labels/sem_seg/masks/{split}/{id}.png
+splits: {train: train, evaluation: val}
+id_suffix: ""
+group: '^(?P<group>[0-9A-Fa-f]+)-[0-9A-Fa-f]+$'   # source video
+encoding: train_ids
+ignore_value: 255
+classes:
+  - road
+  - sidewalk
+  - building
+  - wall
+  - fence
+  - pole
+  - traffic light
+  - traffic sign
+  - vegetation
+  - terrain
+  - sky
+  - person
+  - rider
+  - car
+  - truck
+  - bus
+  - train
+  - motorcycle
+  - bicycle
+# Composite queries "a next to b": the fixed pairs with at least 30 positive images in the
+# validation and in the test role.
+composite:
+  - [car, sidewalk]
+  - [person, road]
+  - [person, car]
+  - [bus, person]
+  - [truck, road]
+  - [vegetation, sidewalk]

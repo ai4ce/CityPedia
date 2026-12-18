@@ -1,0 +1,11 @@
+name: zero_shot
+# Cosine of the output embeddings of the backbone: one text prompt per query, no label.
+prompt: Find images with an annotated visible {name}.
+composite_prompts:
+  car-sidewalk: a photo of a car on the sidewalk
+  person-road: a photo of a person on the road
+  person-car: a photo of a person next to a car
+  bus-person: a photo of a bus next to a person
+  bicycle-person: a photo of a bicycle next to a person
+  truck-road: a photo of a truck on the road
+  vegetation-sidewalk: a photo of vegetation next to the sidewalk

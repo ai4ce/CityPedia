@@ -1,0 +1,4 @@
+name: topk
+_target_: citypedia.sae.topk.TopKSAE
+dictionary_size: 16384
+k: 32

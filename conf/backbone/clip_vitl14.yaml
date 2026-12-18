@@ -1,0 +1,9 @@
+name: clip_vitl14
+_target_: citypedia.backbones.clip.Clip
+repository: timm/vit_large_patch14_clip_224.openai
+revision: 18d0535469bb561bf468d76c1d73aa35156c922b
+block: 22            # of 24
+image_size: 224
+grid: 16
+dim: 1024
+has_cls: true        # the SAE trains on the CLS token and the patches

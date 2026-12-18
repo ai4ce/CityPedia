@@ -1,0 +1,26 @@
+# @package _global_
+# Table "Retrieval and grounding favor different backbones" of the paper, every row and
+# column: a TopK SAE with k = 32 per backbone and dataset, graph head, B = 30, and zero-shot
+# retrieval per backbone. The preset runs seed 0; the paper prints the mean of seeds 0, 1, 2.
+# The zero-shot values are also the zero-shot rows of "SAE families on four backbones".
+#
+#   uv run python -m citypedia.run.fit -m +experiment=backbones
+#   uv run python -m citypedia.run.table -m +experiment=backbones backbone=clip_vitl14,siglip_so400m,pe_core_l14,qwen3_vl_emb_2b
+defaults:
+  - override /sae: topk
+
+sae:
+  dictionary_size: 16384
+  k: 32
+budget: 30
+
+table:
+  datasets: [tsp6k, cityscapes, bdd100k]
+  seeds: [0]
+  rows: [graph, zero_shot]
+
+hydra:
+  sweeper:
+    params:
+      dataset: tsp6k,cityscapes,bdd100k
+      backbone: clip_vitl14,siglip_so400m,pe_core_l14,qwen3_vl_emb_2b

@@ -1,0 +1,5 @@
+name: matryoshka
+_target_: citypedia.sae.matryoshka.MatryoshkaSAE
+dictionary_size: 16384
+k: 32
+group_fractions: [0.0625, 0.125, 0.25, 0.5, 1.0]   # nested prefix widths, as shares of the dictionary

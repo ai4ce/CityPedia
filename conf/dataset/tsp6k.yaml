@@ -1,0 +1,41 @@
+name: tsp6k
+# Layout of the official archive (TSP6K_release.zip), unpacked under ${data_root}/tsp6k
+images: image/*.jpg
+label: label_trainval/{id}_sem.png
+split_lists: {train: split/train.txt, evaluation: split/val.txt}
+id_suffix: ""
+group: null                  # file names carry no scene or camera: each image is its own group
+encoding: train_ids
+ignore_value: 255
+classes:
+  - road
+  - sidewalk
+  - building
+  - wall
+  - railing
+  - vegetation
+  - terrain
+  - sky
+  - person
+  - rider
+  - car
+  - truck
+  - bus
+  - motorcycle
+  - bicycle
+  - indication line
+  - lane line
+  - crosswalk
+  - pole
+  - traffic light
+  - traffic sign
+# Composite queries "a next to b": the fixed pairs with at least 30 positive images in the
+# validation and in the test role.
+composite:
+  - [car, sidewalk]
+  - [person, road]
+  - [person, car]
+  - [bus, person]
+  - [bicycle, person]
+  - [truck, road]
+  - [vegetation, sidewalk]

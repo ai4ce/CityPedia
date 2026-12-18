@@ -1,0 +1,26 @@
+# @package _global_
+# Table "Grounding and retrieval on public benchmarks" of the paper, every row and column:
+# CLIP ViT-L/14, TopK SAE with k = 32, B = 10 exemplar images, three datasets. The preset
+# runs seed 0; the paper prints the mean of seeds 0, 1, 2 (seed=0,1,2, table.seeds=[0,1,2]).
+#
+#   uv run python -m citypedia.run.fit -m +experiment=table1
+#   uv run python -m citypedia.run.table +experiment=table1
+defaults:
+  - override /backbone: clip_vitl14
+  - override /sae: topk
+
+sae:
+  dictionary_size: 16384
+  k: 32
+budget: 10
+
+table:
+  datasets: [tsp6k, cityscapes, bdd100k]
+  seeds: [0]   # the released checkpoints. The paper prints the mean of seeds 0, 1, 2.
+  rows: [gt_patch, random, zero_shot, dncbm, best_atom, argmax, graph]
+
+hydra:
+  sweeper:
+    params:
+      dataset: tsp6k,cityscapes,bdd100k
+      head: sparse,graph

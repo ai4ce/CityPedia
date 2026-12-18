@@ -1,0 +1,12 @@
+name: siglip_so400m
+_target_: citypedia.backbones.siglip.SigLIP
+repository: timm/ViT-SO400M-14-SigLIP
+revision: 9179d15177ece40964c50492136eda2f3e0c9f61
+block: 25            # of 27
+image_size: 224
+grid: 16
+dim: 1152
+has_cls: false       # row 0 is the pooled output; the SAE trains on the patches only
+tokenizer: timm/ViT-B-16-SigLIP       # text tokenizer of the zero-shot baseline
+tokenizer_revision: 41f575766f40e752fdd1383e9565b7f02388c1c4
+context_length: 16

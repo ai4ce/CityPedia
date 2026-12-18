@@ -1,0 +1,9 @@
+name: sparse
+l1_points: 8                 # L1 path, from lambda_max down l1_decades decades
+l1_decades: 3
+tolerance: 1.0e-6            # of the proximal-gradient solver, relative to lambda_max
+max_iter: 10000
+rho: [0.0]                   # no graph penalty; kappa and node_floor are then not read
+kappa: 10                    # neighbours kept per atom in the co-occurrence graph
+node_floor: 5                # an atom is a graph node if active on at least this many patches
+selection_tolerance: 0.01    # fewest atoms within this distance of the best validation value

@@ -1,0 +1,6 @@
+1330136eeb9a01a02e960985bd2174e03944f70a93d661e546549039985f4d23  citypedia-sae-tsp6k-clip_vitl14-topk-m16384-k32-s0.safetensors
+f48aa3f0d1f4ea40ebab9a55b5fecba2a04949402131bba19d24f1fc8c35fc25  citypedia-sae-tsp6k-clip_vitl14-topk-m16384-k32-s0.yaml
+79d775e389c958289d4d8612d87bd448af4217e9c5154ac907774dcffdd4e272  citypedia-sae-cityscapes-clip_vitl14-topk-m16384-k32-s0.safetensors
+d097b3fa3705962fcd981f198359948b909eeddb28a83f56b2cdc39bb966cca5  citypedia-sae-cityscapes-clip_vitl14-topk-m16384-k32-s0.yaml
+145e384669dd2e600d1d955de0276669952539419d28c7408dac4d86d8fc7e82  citypedia-sae-bdd100k-clip_vitl14-topk-m16384-k32-s0.safetensors
+33a4303bf122104d64ebe3aeb3b95698ce14cd6cd83ec0418dda6a074abac195  citypedia-sae-bdd100k-clip_vitl14-topk-m16384-k32-s0.yaml

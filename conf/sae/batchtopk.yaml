@@ -1,0 +1,4 @@
+name: batchtopk
+_target_: citypedia.sae.batchtopk.BatchTopKSAE
+dictionary_size: 16384
+k: 32

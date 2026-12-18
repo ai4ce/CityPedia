@@ -1,0 +1,10 @@
+name: qwen3_vl_emb_2b
+_target_: citypedia.backbones.qwen.Qwen
+repository: Qwen/Qwen3-VL-Embedding-2B
+revision: 2a50926d213628c727f38025982a76f655673f54
+block: 22            # language block, of 28
+image_size: 512
+grid: 16
+dim: 2048
+has_cls: false       # row 0 is the pooled last token; the SAE trains on the patches only
+instruction: Represent the user's input.

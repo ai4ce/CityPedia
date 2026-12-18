@@ -1,0 +1,9 @@
+name: pe_core_l14
+_target_: citypedia.backbones.pe_core.PECore
+repository: facebook/PE-Core-L14-336
+revision: bafb0f76541d399057e980a25947f67acec76575
+block: 22            # of 24
+image_size: 224      # the model is run below its native 336 px
+grid: 16
+dim: 1024
+has_cls: true

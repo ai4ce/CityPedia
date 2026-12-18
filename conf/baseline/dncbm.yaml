@@ -1,0 +1,6 @@
+name: dncbm
+# Our implementation of a DN-CBM-style probe: a TopK SAE on the output embeddings of the
+# training images, then one L1 logistic head per class on its codes, fit on the image-level
+# labels of the exemplar images. It trains with the recipe of `train`.
+dictionary_size: 16384
+k: 32
